@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operator Page</title><link rel="stylesheet" href="app.css"></head><body><main>
+<script src="app.js"></script><script>document.write(BANNER+NAV)</script>
+<h1>Operator: analytics and simulation</h1>
+<div class="card"><h2>Moderator controls (simulation)</h2>
+<label for="run">Bus</label><select id="run"></select>
+<div class="row"><button class="sec" id="adv">Move bus one stop</button><button class="sec" id="rst">Reset demo data</button></div>
+<div class="row"><button class="sec" id="pk">Toggle rush hour</button><button class="sec" id="rn">Toggle rain</button></div>
+<p class="muted" id="sc"></p></div>
+<div class="card"><h2>1. Descriptive: what happened</h2><div id="d"></div></div>
+<div class="card"><h2>2. Diagnostic: why boardings failed</h2><div id="g"></div></div>
+<div class="card"><h2>3. Predictive: ETA model check</h2><div id="p"></div>
+<p class="muted" id="pn"></p></div>
+<div class="card"><h2>4. Prescriptive: rules the service applies</h2><ul id="r"></ul></div>
+<script>
+let setup;
+function bars(items,max){const W=300,H=22;const m=max||Math.max(1,...items.map(i=>i.v));
+return `<svg role="img" aria-label="bar chart" viewBox="0 0 ${W+190} ${items.length*(H+8)}" width="100%">`+items.map((i,k)=>
+`<text x="0" y="${k*(H+8)+16}" font-size="13" fill="currentColor">${esc(i.l)}</text><rect x="150" y="${k*(H+8)+2}" width="${Math.max(2,W*i.v/m)}" height="${H}" rx="4" fill="${i.c||"#1F5FBF"}"/>
+<text x="${156+Math.max(2,W*i.v/m)}" y="${k*(H+8)+17}" font-size="13" fill="currentColor">${i.t??i.v}</text>`).join("")+`</svg>`}
+async function load(){const a=await api("/analytics");const d=a.descriptive,g=a.diagnostic,m=a.predictive.model;
+const bs=Object.entries(d.by_status).map(([k,v])=>({l:k,v}));
+$("#d").innerHTML=`<p>Requests: <b>${d.requests_total}</b> · avg driver answer: <b>${d.avg_driver_answer_seconds==null?"n/a":d.avg_driver_answer_seconds.toFixed(1)+" s"}</b> · feedback: <b>${d.feedback_n}</b>${d.feedback_avg==null?"":" (avg "+d.feedback_avg.toFixed(1)+"/5)"}</p>`+(bs.length?bars(bs):"<p class='muted'>No requests yet.</p>");
+$("#g").innerHTML=bars([{l:"Missed (bus left)",v:g.missed,c:"#B3261E"},{l:"Driver never answered",v:g.driver_never_answered,c:"#B3261E"},{l:"Full, no next bus",v:g.bus_full_no_next_run,c:"#B3261E"},{l:"Moved to next bus",v:g.moved_to_next_bus,c:"#1B7F4B"}]);
+const t=m.test,s=m.stress_test_peak_slower_than_assumed;
+$("#p").innerHTML=`<p><b>Test set (same simulated world):</b></p>`+bars([{l:"Model error (min)",v:t.mae_model_min,t:t.mae_model_min.toFixed(2)},{l:"Guess-the-mean (min)",v:t.mae_baseline_mean_min,t:t.mae_baseline_mean_min.toFixed(2),c:"#8896AB"}],8)+
+`<p><b>Stress test (rush hour 60% slower than assumed):</b></p>`+bars([{l:"Model error (min)",v:s.mae_model_min,t:s.mae_model_min.toFixed(2)},{l:"Guess-the-mean (min)",v:s.mae_baseline_mean_min,t:s.mae_baseline_mean_min.toFixed(2),c:"#8896AB"}],8)+
+`<p>The "80% range" contained the true time <b>${(t.range80_coverage*100).toFixed(0)}%</b> of the time on the test set, but only <b>${(s.range80_coverage*100).toFixed(0)}%</b> in the stress test: when reality changes, the range is too narrow.</p>`;
+$("#pn").textContent=m.data+" "+m.usage_rule;
+$("#r").innerHTML=a.prescriptive.rules.map(x=>`<li>${esc(x)}</li>`).join("");}
+async function ctl(){setup=await api("/setup");const sel=$("#run");const v=sel.value;opts(sel,setup.runs,"run_id","label");if(v)sel.value=v;
+const r=setup.runs.find(x=>x.run_id==sel.value);$("#sc").textContent=`${r.label}: at stop #${r.position_seq} · rush hour: ${r.peak?"on":"off"} · rain: ${r.rain?"on":"off"}`}
+$("#run").onchange=ctl;
+$("#adv").onclick=async()=>{await api(`/sim/runs/${$("#run").value}/advance`,"POST");ctl()};
+$("#rst").onclick=async()=>{if(confirm("Delete all demo requests?")){await api("/admin/reset","POST");ctl();load()}};
+$("#pk").onclick=async()=>{const r=setup.runs.find(x=>x.run_id==$("#run").value);await api(`/sim/runs/${r.run_id}/scenario`,"POST",{peak:r.peak?0:1,rain:r.rain?1:0});ctl()};
+$("#rn").onclick=async()=>{const r=setup.runs.find(x=>x.run_id==$("#run").value);await api(`/sim/runs/${r.run_id}/scenario`,"POST",{peak:r.peak?1:0,rain:r.rain?0:1});ctl()};
+ctl().then(load);setInterval(()=>{load();ctl()},3000);
+</script></main></body></html>

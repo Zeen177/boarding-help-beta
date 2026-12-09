@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rider Page</title><link rel="stylesheet" href="app.css"></head><body><main>
+<script src="app.js"></script><script>document.write(BANNER+NAV)</script>
+<h1>Rider: ask for boarding help</h1>
+<div class="card" id="form">
+<label for="rider">Demo rider</label><select id="rider"></select>
+<label for="aid">I use</label><select id="aid"></select>
+<label for="stop">My stop</label><select id="stop"></select>
+<label for="run">Bus</label><select id="run"></select>
+<p class="eta" id="eta" aria-live="polite"></p>
+<button id="send">Tell the driver I am waiting</button>
+<p class="muted" id="err" role="alert"></p></div>
+<div class="card" id="track" hidden aria-live="polite">
+<span class="pill" id="rid"></span>
+<p class="status" id="st"></p><p id="msg"></p><p class="muted" id="etaT"></p>
+<button class="sec" id="cancel">Cancel request</button>
+<div id="fb" hidden><label for="rate">How was it? (1 = bad, 5 = good)</label>
+<select id="rate"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
+<label for="cm">Comment (optional, no personal details)</label><input id="cm" maxlength="300"><button id="sendfb">Send feedback</button></div>
+<button class="sec" id="again" hidden>New request</button></div>
+<script>
+let setup, cur=null, timer=null;
+const TXT={sent:["Sent","The driver has not seen it yet. Please keep watching for the bus."],
+notified:["Driver has it","The request reached the driver's screen. Waiting for the driver's answer."],
+confirmed:["Driver will stop","Be visible at the stop. Move toward the front boarding spot."],
+moved:["Bus is full","Your request was moved to the next suitable bus."],
+declined_full:["Bus is full","No other suitable bus is available. Please ask staff or take another option."],
+unanswered:["No driver reply","Nobody answered in time. Wave to the driver as the bus arrives, and consider the next bus."],
+boarded:["Boarded","Trip finished. Thank you."],missed:["Missed","The bus left without you. Sorry. Please tell us what happened."],cancelled:["Cancelled","Request cancelled."]};
+const done=s=>["boarded","missed","cancelled","declined_full","unanswered"].includes(s);
+async function est(){try{const e=await api(`/estimate?run_id=${$("#run").value}&stop_id=${$("#stop").value}`);
+$("#eta").textContent=e.passed?"This bus has already passed your stop.":`About ${Math.round(e.eta_lo)}–${Math.round(e.eta_hi)} min (${e.stops_away} stops away). Simulated estimate, not a promise.`;}catch(x){$("#eta").textContent=""}}
+async function init(){setup=await api("/setup");opts($("#rider"),setup.riders,"rider_id","name");opts($("#aid"),setup.aids,"aid_id","name");
+opts($("#stop"),setup.stops,"stop_id","name");opts($("#run"),setup.runs,"run_id","label");$("#stop").value=5;
+["run","stop"].forEach(i=>$("#"+i).addEventListener("change",est));est();}
+async function poll(){if(!cur)return;try{let r=await api("/requests/"+cur);
+if(r.status==="moved"&&r.moved_to_request_id){cur=r.moved_to_request_id;$("#msg").textContent="Moved to the next bus.";r=await api("/requests/"+cur);}
+const t=TXT[r.status]||[r.status,""];$("#rid").textContent="Request #"+r.request_id;$("#st").textContent=t[0];
+if(r.status!=="moved")$("#msg").textContent=t[1];
+$("#etaT").textContent=r.eta_min?`Estimate when sent: ${Math.round(r.eta_lo)}–${Math.round(r.eta_hi)} min (simulated)`:"";
+$("#cancel").hidden=done(r.status)||r.status==="boarded";$("#fb").hidden=!["boarded","missed","cancelled"].includes(r.status)||fbSent;
+$("#again").hidden=!done(r.status);if(done(r.status)){clearInterval(timer);}}catch(x){$("#msg").textContent="Connection problem: "+x.message}}
+let fbSent=false;
+$("#send").onclick=async()=>{$("#err").textContent="";try{const r=await api("/requests","POST",{rider_id:+$("#rider").value,run_id:+$("#run").value,stop_id:+$("#stop").value,aid_id:+$("#aid").value});
+cur=r.request_id;fbSent=false;$("#form").hidden=true;$("#track").hidden=false;poll();timer=setInterval(poll,1500);}catch(x){$("#err").textContent=x.message}};
+$("#cancel").onclick=async()=>{try{await api(`/requests/${cur}/cancel`,"POST");poll()}catch(x){$("#msg").textContent=x.message}};
+$("#sendfb").onclick=async()=>{try{await api(`/requests/${cur}/feedback`,"POST",{rating:+$("#rate").value,comment:$("#cm").value});fbSent=true;$("#fb").hidden=true;$("#msg").textContent="Feedback saved. Thank you."}catch(x){$("#msg").textContent=x.message}};
+$("#again").onclick=()=>{cur=null;$("#track").hidden=true;$("#form").hidden=false;est()};
+init().catch(e=>$("#err").textContent="Cannot reach server: "+e.message);
+</script></main></body></html>

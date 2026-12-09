@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Driver Page</title><link rel="stylesheet" href="app.css"></head><body><main>
+<script src="app.js"></script><script>document.write(BANNER+NAV)</script>
+<h1>Driver: waiting riders</h1>
+<label for="run">Your bus</label><select id="run"></select>
+<p class="muted" id="cap"></p><div id="list" aria-live="polite"></div>
+<p class="muted" id="err" role="alert"></p>
+<script>
+let setup,seen=new Set();
+const ST=Object.fromEntries([]);
+async function init(){setup=await api("/setup");opts($("#run"),setup.runs,"run_id","label");$("#run").onchange=()=>{seen.clear();load()};load();setInterval(load,1500)}
+async function act(id,path,body){try{await api(`/requests/${id}/${path}`,"POST",body);load()}catch(x){$("#err").textContent=x.message}}
+async function load(){try{const run=$("#run").value;const [s,l]=await Promise.all([api("/setup"),api(`/driver/runs/${run}/requests`)]);
+const r=s.runs.find(x=>x.run_id==run);const pos=r.position_seq;
+$("#cap").textContent=`Wheelchair spaces used: ${r.wheelchair_used}/${r.wheelchair_cap}. Bus is at stop #${pos}. ${r.low_floor?"Low-floor bus.":"NOT low-floor: cannot carry ramp riders."}`;
+const name=id=>(s.stops.find(x=>x.stop_id==id)||{}).name;const aid=id=>(s.aids.find(x=>x.aid_id==id)||{}).name;
+const live=l.filter(q=>["notified","sent","confirmed"].includes(q.status));
+$("#list").innerHTML=live.length?live.map(q=>{const isNew=!seen.has(q.request_id);seen.add(q.request_id);
+return `<div class="card ${isNew?"flash":""}"><span class="pill">#${q.request_id} · ${q.status}</span>
+<p class="status">${esc(name(q.stop_id))}</p><p>${esc(aid(q.aid_id))}${q.moved_from_run_id?" · moved from another bus":""}</p>
+<p class="muted">Estimate when sent: ${Math.round(q.eta_lo)}–${Math.round(q.eta_hi)} min (simulated)</p>
+${q.status==="confirmed"?`<div class="row"><button class="ok" onclick="act(${q.request_id},'complete',{outcome:'boarded'})">Boarded</button><button class="sec" onclick="act(${q.request_id},'complete',{outcome:'missed'})">Missed</button></div>`
+:`<div class="row"><button class="ok" onclick="act(${q.request_id},'driver',{action:'stop'})">I will stop</button><button class="bad" onclick="act(${q.request_id},'driver',{action:'full'})">Bus full</button></div>`}</div>`}).join(""):`<p class="card">No waiting riders.</p>`;
+$("#err").textContent=""}catch(x){$("#err").textContent="Connection problem: "+x.message}}
+init();
+</script></main></body></html>
