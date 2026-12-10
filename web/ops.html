@@ -1,17 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Operator Page</title><link rel="stylesheet" href="app.css"></head><body><main>
-<script src="app.js"></script><script>document.write(BANNER+NAV)</script>
-<h1>Operator: analytics and simulation</h1>
-<div class="card"><h2>Moderator controls (simulation)</h2>
-<label for="run">Bus</label><select id="run"></select>
-<div class="row"><button class="sec" id="adv">Move bus one stop</button><button class="sec" id="rst">Reset demo data</button></div>
-<div class="row"><button class="sec" id="pk">Toggle rush hour</button><button class="sec" id="rn">Toggle rain</button></div>
+<script src="app.js"></script><script>document.write(BANNER+NAV);initChrome()</script>
+<h1 data-i18n="ops.title">Operator: analytics and simulation</h1>
+<div class="card"><h2 data-i18n="ops.controls">Moderator controls (simulation)</h2>
+<label for="run" data-i18n="driver.bus">Bus</label><select id="run"></select>
+<div class="row"><button class="sec" id="adv" data-i18n="ops.move">Move bus one stop</button><button class="sec" id="rst" data-i18n="ops.reset">Reset demo data</button></div>
+<div class="row"><button class="sec" id="pk" data-i18n="ops.peak">Toggle rush hour</button><button class="sec" id="rn" data-i18n="ops.rain">Toggle rain</button></div>
 <p class="muted" id="sc"></p></div>
-<div class="card"><h2>1. Descriptive: what happened</h2><div id="d"></div></div>
-<div class="card"><h2>2. Diagnostic: why boardings failed</h2><div id="g"></div></div>
-<div class="card"><h2>3. Predictive: ETA model check</h2><div id="p"></div>
+<div class="card"><h2 data-i18n="ops.desc">1. Descriptive: what happened</h2><div id="d"></div></div>
+<div class="card"><h2 data-i18n="ops.diag">2. Diagnostic: why boardings failed</h2><div id="g"></div></div>
+<div class="card"><h2 data-i18n="ops.pred">3. Predictive: ETA model check</h2><div id="p"></div>
 <p class="muted" id="pn"></p></div>
-<div class="card"><h2>4. Prescriptive: rules the service applies</h2><ul id="r"></ul></div>
+<div class="card"><h2 data-i18n="ops.pres">4. Prescriptive: rules the service applies</h2><ul id="r"></ul></div>
 <script>
 let setup;
 function bars(items,max){const W=300,H=22;const m=max||Math.max(1,...items.map(i=>i.v));
@@ -32,8 +32,8 @@ async function ctl(){setup=await api("/setup");const sel=$("#run");const v=sel.v
 const r=setup.runs.find(x=>x.run_id==sel.value);$("#sc").textContent=`${r.label}: at stop #${r.position_seq} · rush hour: ${r.peak?"on":"off"} · rain: ${r.rain?"on":"off"}`}
 $("#run").onchange=ctl;
 $("#adv").onclick=async()=>{await api(`/sim/runs/${$("#run").value}/advance`,"POST");ctl()};
-$("#rst").onclick=async()=>{if(confirm("Delete all demo requests?")){await api("/admin/reset","POST");ctl();load()}};
+$("#rst").onclick=async()=>{if(confirm(t("common.resetConfirm"))){await api("/admin/reset","POST");ctl();load()}};
 $("#pk").onclick=async()=>{const r=setup.runs.find(x=>x.run_id==$("#run").value);await api(`/sim/runs/${r.run_id}/scenario`,"POST",{peak:r.peak?0:1,rain:r.rain?1:0});ctl()};
 $("#rn").onclick=async()=>{const r=setup.runs.find(x=>x.run_id==$("#run").value);await api(`/sim/runs/${r.run_id}/scenario`,"POST",{peak:r.peak?1:0,rain:r.rain?0:1});ctl()};
-ctl().then(load);setInterval(()=>{load();ctl()},3000);
+window.addEventListener("languagechange",()=>{applyLanguage();load()});ctl().then(load);setInterval(()=>{load();ctl()},3000);
 </script></main></body></html>

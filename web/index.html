@@ -1,16 +1,18 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Boarding Help Beta</title><link rel="stylesheet" href="app.css"></head><body><main>
-<script src="app.js"></script><script>document.write(BANNER+NAV)</script>
-<h1>Boarding Help (beta)</h1>
-<p>A rush-hour boarding request for riders who need extra time or a ramp. The driver learns that someone is waiting <b>before</b> the bus arrives.</p>
-<div class="card"><h2>Try it (2 tasks, about 5 minutes)</h2>
-<p><b>Setup:</b> Person A opens the <a href="/rider.html">Rider page</a> on a phone. Person B opens the <a href="/driver.html">Driver page</a> on another device.</p>
-<p><b>Task 1.</b> As the rider: ask for help at Demo Stop E on a low-floor bus. Say out loud when you believe the driver knows.</p>
-<p><b>Task 2.</b> As the driver: tell the rider the bus is full. As the rider: find out what happens next.</p>
-<p class="muted">Afterwards: please tell the builder what confused you. We are testing the service, not you.</p></div>
-<div class="card"><h2>What is real, what is simulated</h2>
-<ul><li><b>Real code:</b> C++ server, SQLite database, request status flow, driver reply, bus-full reassignment.</li>
-<li><b>Simulated:</b> buses, stops, rider names, bus positions (moved by hand on the Operator page), and the ETA model's training data.</li>
-<li><b>Not included:</b> real bus data, real accounts, real payments, real driver systems.</li></ul>
-<p>The ETA is a reference range only. The driver's confirmation always has priority.</p></div>
-</main></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boarding Help Beta</title><link rel="stylesheet" href="app.css"></head><body><main>
+<script src="app.js"></script><script>document.write(BANNER+NAV);initChrome()</script>
+<h1 data-i18n="home.title">Boarding Help (beta)</h1>
+<p data-i18n="home.lede">A rush-hour boarding request for riders who need extra time or a ramp. The driver learns that someone is waiting before the bus arrives.</p>
+<div class="card"><h2 data-i18n="home.try">Try it (2 tasks, about 5 minutes)</h2>
+<p><b data-i18n="home.setup">Setup:</b> <span data-i18n="home.setupText">Person A opens the Rider page on a phone. Person B opens the Driver page on another device.</span></p>
+<p data-i18n="home.task1">Task 1. As the rider: ask for help at Demo Stop E on a low-floor bus. Say out loud when you believe the driver knows.</p>
+<p data-i18n="home.task2">Task 2. As the driver: tell the rider the bus is full. As the rider: find out what happens next.</p>
+<p class="muted" data-i18n="home.after">Afterwards: please tell the builder what confused you. We are testing the service, not you.</p></div>
+<div class="card"><h2 data-i18n="home.real">What is real, what is simulated</h2><ul>
+<li><b data-i18n="home.realCode">Real code:</b> <span data-i18n="home.realText">C++ server, SQLite database, request status flow, driver reply, bus-full reassignment.</span></li>
+<li><b data-i18n="home.sim">Simulated:</b> <span data-i18n="home.simText">buses, stops, rider names, bus positions (moved by hand on the Operator page), and the ETA model's training data.</span></li>
+<li><b data-i18n="home.not">Not included:</b> <span data-i18n="home.notText">real bus data, real accounts, real payments, real driver systems.</span></li></ul>
+<p data-i18n="home.etaNote">The ETA is a reference range only. The driver's confirmation always has priority.</p></div>
+<div class="reset-area"><button class="sec" id="resetDemo" data-i18n="home.reset">Reset demo data for new tester</button><p class="muted" id="resetMsg" role="status"></p></div>
+<script>
+$("#resetDemo").onclick=async()=>{if(!confirm(t("common.resetConfirm")))return;try{await api("/admin/reset","POST");$("#resetMsg").textContent=t("home.resetDone")}catch(e){$("#resetMsg").textContent=t("common.connection",{message:e.message})}};
+</script></main></body></html>

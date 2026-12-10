@@ -25,4 +25,4 @@ Use the Dockerfile. Set no secrets. The host provides PORT. SQLite file resets o
 ## Limits (be honest)
 - ETA model is trained on data produced by a formula. It proves the pipeline, not real bus behaviour.
 - No real bus feed, no authentication, one SQLite file, in-process lock. Throwaway prototype, not production.
-- AI assistance: see the AI-use note in the slides (fill in before submitting).
+- AI assistance: see the AI-use note in the slides
