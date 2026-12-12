@@ -136,9 +136,9 @@ struct ApiError : std::runtime_error {
 inline bool allowed(const std::string& from, const std::string& to) {
     static const std::multimap<std::string, std::string> t = {
         {"sent", "notified"}, {"sent", "confirmed"}, {"sent", "moved"}, {"sent", "declined_full"},
-        {"sent", "cancelled"}, {"sent", "unanswered"},
+        {"sent", "cancelled"}, {"sent", "unanswered"}, {"sent", "missed"},
         {"notified", "confirmed"}, {"notified", "moved"}, {"notified", "declined_full"},
-        {"notified", "cancelled"}, {"notified", "unanswered"},
+        {"notified", "cancelled"}, {"notified", "unanswered"}, {"notified", "missed"},
         {"confirmed", "boarded"}, {"confirmed", "missed"}, {"confirmed", "cancelled"}};
     auto range = t.equal_range(from);
     for (auto it = range.first; it != range.second; ++it)
@@ -303,13 +303,19 @@ public:
     // Simulation controls (moderator): advance a bus one stop; set peak/rain scenario.
     void advance(long run) {
         db_.query("UPDATE bus_run SET position_seq=position_seq+1 WHERE run_id=?", {std::to_string(run)});
+        auto rr = db_.query("SELECT route_id,position_seq FROM bus_run WHERE run_id=?", {std::to_string(run)});
+        if (rr.empty()) throw ApiError(404, "run not found");
+        const long route = std::stol(rr[0]["route_id"]);
+        const long position = std::stol(rr[0]["position_seq"]);
         for (auto& kv : by_id_) {
             Request& q = kv.second;
             if (q.run != run) continue;
-            if (q.status == "confirmed") {
-                auto rr = db_.query("SELECT route_id,position_seq FROM bus_run WHERE run_id=?", {std::to_string(run)});
-                if (stop_seq(std::stol(rr[0]["route_id"]), q.stop) == std::stol(rr[0]["position_seq"]))
-                    log(q.id, "system", "bus_arrived_at_stop", "");
+            const long target = stop_seq(route, q.stop);
+            if ((q.status == "sent" || q.status == "notified" || q.status == "confirmed") && target < position) {
+                transition(q, "missed", "system", "bus_passed_boarding_stop",
+                           "position_seq=" + std::to_string(position));
+            } else if (q.status == "confirmed" && target == position) {
+                log(q.id, "system", "bus_arrived_at_stop", "");
             }
         }
     }
@@ -417,3 +423,4 @@ private:
 };
 
 }  // namespace core
+
