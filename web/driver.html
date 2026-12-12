@@ -10,7 +10,7 @@
 let setup,seen=new Set(),autoTimer=null,autoOn=false,sensorBusy=new Set(),spoken=new Set();
 function stopName(id){return (setup.stops.find(x=>x.stop_id==id)||{}).name||"Demo Stop"}
 function stopIndex(id){return setup.stops.findIndex(x=>x.stop_id==id)+1}
-function currentLocation(run){return run.position_seq<=0?stopName(setup.stops[0].stop_id):stopName(setup.stops[Math.min(run.position_seq,setup.stops.length)-1].stop_id)}
+function currentLocation(run){const stops=Array.isArray(setup?.stops)?setup.stops:[];if(!stops.length)return "Demo Stop A";const raw=Number(run?.position_seq);const index=Number.isFinite(raw)?Math.max(0,Math.min(Math.trunc(raw),stops.length-1)):0;return stopName(stops[index].stop_id)||stops[index].name||"Demo Stop A"}
 function visualPosition(run){return Math.max(1,Math.min(Number(run.position_seq)||0,setup.stops.length))}
 function renderDriverProgress(run,live){const board=live.length?stopIndex(live[0].stop_id):0;const dest=board?Math.min(setup.stops.length,board+2):0;const pos=visualPosition(run);$("#driverProgress").innerHTML=setup.stops.map((s,i)=>`<span class="stop-node ${i+1<=pos?"passed":""} ${i+1===pos?"bus":""} ${i+1===board?"target":""} ${i+1===dest?"destination":""}" title="${esc(s.name)}">${i+1===pos?"🚌":i+1===board?"🚩":i+1===dest?"🏁":"●"}<small>${esc(s.name.replace("Demo ",""))}</small></span>`).join("")}
 function updateAutoButton(){$("#autoMove").textContent=autoOn?t("driver.autoOn"):t("driver.autoOff");$("#autoMove").classList.toggle("ok",autoOn)}
