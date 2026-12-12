@@ -43,6 +43,9 @@ I18N.ko["driver.autoOff"]="자동 이동: 꺼짐 (5초마다 1정거장)";
 I18N.ko["driver.autoOn"]="자동 이동: 켜짐 (5초마다 1정거장)";
 I18N.zh["driver.autoOff"]="自动前进：关（点击开启每 5 秒 1 站）";
 I18N.zh["driver.autoOn"]="自动前进：开（每 5 秒前进 1 站）";
+I18N.en["rider.missedMsg"]="The bus has passed your boarding stop. Please send a new request.";
+I18N.ko["rider.missedMsg"]="버스가 승차 정류장을 지나갔습니다. 새로 요청해 주세요.";
+I18N.zh["rider.missedMsg"]="公交已过站，请重新请求。";
 function lang() { return localStorage.getItem("boardingHelpLang") || "en"; }
 function t(key, vars = {}) { let s = (I18N[lang()] && I18N[lang()][key]) || I18N.en[key] || key; return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? ""); }
 function applyLanguage(root = document) {
@@ -72,3 +75,4 @@ function statusText(status) {
 const NAV = `<nav><div class="nav-links"><a href="/" data-i18n="nav.home">Home</a><a href="/rider.html" data-i18n="nav.rider">Rider</a><a href="/driver.html" data-i18n="nav.driver">Driver</a><a href="/ops.html" data-i18n="nav.operator">Operator</a></div><div class="nav-tools"><label class="sr-only" for="language" data-i18n="nav.language">Language</label><select id="language" aria-label="Language"><option value="en">EN</option><option value="ko">한국어</option><option value="zh">中文</option></select><button id="largeText" class="tool-button" type="button">A+</button></div></nav>`;
 // Keep this banner text unchanged across languages as required by the course brief.
 const BANNER = `<div class="banner" role="note">Beta prototype. All data (buses, stops, ETA) is SIMULATED. Do not use for real trips.</div>`;
+
